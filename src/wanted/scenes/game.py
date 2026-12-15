@@ -275,13 +275,14 @@ class GameScene(Scene):
         self.ctx.crosshair.draw("game", display)
         self.ctx.cursor.draw("game", display)
 
-    def draw_world_only(self, display: pygame.Surface) -> None:
-        """Render gameplay entities and sidebar (used by Pause/GameOver overlays too)."""
+    def draw_world_only(self, display: pygame.Surface, draw_entities: bool = True) -> None:
+        """Render gameplay area and sidebar (entities can be hidden on pause)."""
         self.display.fill(self.ctx.window.color)
-        for civilian in self.civilians:
-            civilian.draw(self.display)
-        if self.target is not None:
-            self.target.draw(self.display)
+        if draw_entities:
+            for civilian in self.civilians:
+                civilian.draw(self.display)
+            if self.target is not None:
+                self.target.draw(self.display)
 
         if self.shaking:
             self.ctx.window.game_rect.y -= 2

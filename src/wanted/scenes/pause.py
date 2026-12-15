@@ -106,7 +106,7 @@ class PauseScene(Scene):
 
     def draw(self, display: pygame.Surface) -> None:
         game_scene = self.ctx.scenes._registry["game"]
-        game_scene.draw_world_only(display)
+        game_scene.draw_world_only(display, draw_entities=False)
 
         self.surface.fill((0, 0, 0, 100))
         img, rect, shadow, srect = self.panel
