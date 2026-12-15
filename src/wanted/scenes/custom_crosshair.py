@@ -59,7 +59,7 @@ class CustomCrosshairScene(Scene):
         ch_data = ctx.game_data["Crosshair"]
         cust_data = ch_data["Custom"]
         self.enlarge = ch_data["enlarge"]
-        self.hitbox_scale = self.enlarge * ctx.window.enlarge
+        self.hitbox_scale = self.enlarge
 
         wd, ht = ctx.window.rect.size
         self.surface = pygame.Surface((wd // self.enlarge, ht // self.enlarge))
@@ -311,7 +311,7 @@ class CustomCrosshairScene(Scene):
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONUP:
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
 
             if self.redirect_btns["back"]["hitbox"].collidepoint(mouse_pos):
                 self.ctx.audio.play_button_click()
@@ -364,7 +364,7 @@ class CustomCrosshairScene(Scene):
                     self.ctx.settings.custom_crosshair["graticule"]["visible"][name] = btn["active"]
 
         if event.type == pygame.MOUSEMOTION:
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
             for btn in self.color_buttons.values():
                 btn["hovered"] = btn["hitbox"].collidepoint(mouse_pos)
             self.outer_circle_btn["hovered"] = self.outer_circle_btn["hitbox"].collidepoint(

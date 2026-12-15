@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import tkinter as tk
-from tkinter import messagebox
 from typing import TYPE_CHECKING, Any
 
 import pygame
@@ -92,7 +90,7 @@ class OptionsScene(Scene):
         wd, ht = ctx.window.rect.size
         self.surface = pygame.Surface((wd // self.enlarge, ht // self.enlarge))
         self.rect = pygame.Rect((0, 0), self.surface.get_size())
-        hitbox_scale = self.enlarge * ctx.window.enlarge
+        hitbox_scale = self.enlarge
 
         self.title = AnimatedTitle(
             IMAGES_DIR / "options" / "options_animation.png",
@@ -107,6 +105,7 @@ class OptionsScene(Scene):
             shadow_offset=opt_data["Shadow_offset"],
             hitbox_scale=hitbox_scale,
             hover_palette=TOGGLE_PALETTES["on"]["hover"],
+            screen_to_logical=ctx.window.screen_to_logical,
         )
 
         # Toggleable buttons
@@ -172,16 +171,18 @@ class OptionsScene(Scene):
         self._clear_hover()
 
     def _clear_hover(self) -> None:
+        current_ws = f"{self.ctx.window.win_size[0]}x{self.ctx.window.win_size[1]}"
         for btn in self.redirect_buttons.buttons.values():
             btn.is_hovered = False
         for btn in self.toggle_buttons.values():
             btn["hovered"] = False
-        for btn in self.ws_buttons.values():
+        for name, btn in self.ws_buttons.items():
             btn["hovered"] = False
+            btn["active"] = name == current_ws
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONUP:
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
 
             pressed = self.redirect_buttons.get_pressed(event)
             if pressed == "back":
@@ -207,33 +208,19 @@ class OptionsScene(Scene):
             for name, btn in self.ws_buttons.items():
                 if btn["hitbox"].collidepoint(mouse_pos):
                     self.ctx.audio.play_button_click()
-                    if self._confirm_window_resize():
-                        for ws_name, ws_btn in self.ws_buttons.items():
-                            ws_btn["active"] = ws_name == name
-                        self.ctx.settings.window_size = name
-                        self.ctx.settings.save()
-                        self.ctx.scenes.quit()
+                    w_str, h_str = name.split("x")
+                    self.ctx.window.set_window_size(int(w_str), int(h_str))
+                    for ws_name, ws_btn in self.ws_buttons.items():
+                        ws_btn["active"] = ws_name == name
                     return
 
         if event.type == pygame.MOUSEMOTION:
             self.redirect_buttons.handle_mousemotion(event)
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
             for btn in self.toggle_buttons.values():
                 btn["hovered"] = btn["hitbox"].collidepoint(mouse_pos)
             for btn in self.ws_buttons.values():
                 btn["hovered"] = btn["hitbox"].collidepoint(mouse_pos)
-
-    @staticmethod
-    def _confirm_window_resize() -> bool:
-        root = tk.Tk()
-        root.withdraw()
-        answer = messagebox.askyesno(
-            "Confirmation",
-            "The game will end after executing the command. "
-            "Your progress will not be saved. Do you still wish to proceed?",
-        )
-        root.destroy()
-        return answer
 
     def update(self, dt: float) -> None:
         self.ctx.cursor.update()

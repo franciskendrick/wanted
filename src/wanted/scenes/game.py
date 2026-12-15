@@ -47,7 +47,7 @@ class Sidebar:
         hover_img = palette_swap(resized.convert(), DEFAULT_HOVER_PALETTE)
         img_rect = pygame.Rect(tuple(sidebar_data["PauseButton_position"]), resized.get_rect().size)
         shadow_img, shadow_rect = get_shadow(resized, img_rect, sidebar_data["Shadow_offset"])
-        hitbox_scale = self.enlarge * ctx.window.enlarge
+        hitbox_scale = self.enlarge
         hitbox = pygame.Rect(
             img_rect.x * hitbox_scale,
             img_rect.y * hitbox_scale,
@@ -183,20 +183,23 @@ class GameScene(Scene):
             return
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.rect_resized.collidepoint(pygame.mouse.get_pos()):
+            logical_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
+            if self.ctx.window.game_rect.collidepoint(logical_pos):
                 if self._shoot():
                     self.spawn_entities()
 
         if event.type == pygame.MOUSEBUTTONUP:
-            if self.sidebar.pause_button.hitbox.collidepoint(pygame.mouse.get_pos()):
+            logical_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
+            if self.sidebar.pause_button.hitbox.collidepoint(logical_pos):
                 self.ctx.audio.play_pause()
                 self.sidebar.pause_button.is_hovered = False
                 self.ctx.scenes.push("pause")
                 return
 
         if event.type == pygame.MOUSEMOTION:
+            logical_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
             self.sidebar.pause_button.is_hovered = (
-                self.sidebar.pause_button.hitbox.collidepoint(pygame.mouse.get_pos())
+                self.sidebar.pause_button.hitbox.collidepoint(logical_pos)
             )
 
     def _shoot(self) -> bool:
@@ -207,10 +210,9 @@ class GameScene(Scene):
         self.shaking = True
         self.shake_loop += 1
 
-        enlarge = self.ctx.window.enlarge
         mouse_center = (
-            (self.ctx.crosshair.rect.centerx - self.ctx.window.game_rect.x) * enlarge,
-            self.ctx.crosshair.rect.centery * enlarge,
+            self.ctx.crosshair.rect.centerx - self.ctx.window.game_rect.x,
+            self.ctx.crosshair.rect.centery,
         )
 
         if self.target.head_hitbox.collidepoint(mouse_center):
@@ -233,7 +235,7 @@ class GameScene(Scene):
         if self.level > self.ctx.settings.high_score:
             self.ctx.settings.high_score = self.level
 
-        time_pos = [mouse_center[0] / enlarge - 9, mouse_center[1] / enlarge - 6]
+        time_pos = [mouse_center[0] - 9, mouse_center[1] - 6]
         color = "light_green" if int(time_mod) > 0 else "red"
         self.time_modifications.append([time_mod, time_pos, color, 255, 0])
 

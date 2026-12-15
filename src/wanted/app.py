@@ -85,6 +85,9 @@ class App:
                 if event.type == pygame.QUIT:
                     sm.quit()
                     break
+                if event.type == pygame.VIDEORESIZE:
+                    window.handle_resize(event.w, event.h)
+                    continue
                 scene.handle_event(event)
 
             if sm.should_quit:

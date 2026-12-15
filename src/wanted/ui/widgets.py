@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,10 +52,12 @@ class SpriteButtonGroup:
         shadow_offset: Sequence[int],
         hitbox_scale: int,
         hover_palette: dict[tuple[int, ...], tuple[int, ...]] | None = None,
+        screen_to_logical: Callable[[tuple[float, float]], tuple[float, float]] | None = None,
     ) -> None:
         spriteset = pygame.image.load(str(image_path))
         images = clip_set_to_list(spriteset)
         palette = hover_palette if hover_palette is not None else DEFAULT_HOVER_PALETTE
+        self._to_logical = screen_to_logical or (lambda p: p)
 
         self.buttons: dict[str, SpriteButton] = {}
         for name, img in zip(order, images):
@@ -84,7 +86,7 @@ class SpriteButtonGroup:
 
     def get_pressed(self, event: pygame.event.Event) -> str | None:
         if event.type == pygame.MOUSEBUTTONUP:
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self._to_logical(pygame.mouse.get_pos())
             for name, button in self.buttons.items():
                 if button.hitbox.collidepoint(mouse_pos):
                     return name
@@ -92,7 +94,7 @@ class SpriteButtonGroup:
 
     def handle_mousemotion(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEMOTION:
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self._to_logical(pygame.mouse.get_pos())
             for button in self.buttons.values():
                 button.is_hovered = button.hitbox.collidepoint(mouse_pos)
 

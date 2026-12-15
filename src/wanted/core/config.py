@@ -105,7 +105,29 @@ class SettingsManager:
     def window_size(self, value: str) -> None:
         self.options["windowsize"] = value
         if value in self.ENLARGE_BY_SIZE:
-            self.options["Window_enlarge"] = self.ENLARGE_BY_SIZE[value]
+            enlarge = self.ENLARGE_BY_SIZE[value]
+            self.options["Window_enlarge"] = enlarge
+            self.options["window_width"] = 640 * enlarge
+            self.options["window_height"] = 360 * enlarge
+
+    @property
+    def window_dimensions(self) -> tuple[int, int]:
+        """Return saved (width, height), falling back to Window_enlarge * 640x360."""
+        if "window_width" in self.options and "window_height" in self.options:
+            return (int(self.options["window_width"]), int(self.options["window_height"]))
+        enlarge = self.window_enlarge
+        return (640 * enlarge, 360 * enlarge)
+
+    def set_window_dimensions(self, width: int, height: int) -> None:
+        """Persist exact window dimensions and sync preset name if it matches."""
+        self.options["window_width"] = int(width)
+        self.options["window_height"] = int(height)
+        preset = f"{int(width)}x{int(height)}"
+        if preset in self.ENLARGE_BY_SIZE:
+            self.options["windowsize"] = preset
+            self.options["Window_enlarge"] = self.ENLARGE_BY_SIZE[preset]
+        else:
+            self.options["windowsize"] = "custom"
 
     def save(self) -> None:
         """Persist current settings to the runtime settings JSON file."""

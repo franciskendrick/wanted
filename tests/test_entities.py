@@ -22,5 +22,5 @@ def test_entity_spawn_bounds_and_level_behavior(tmp_path: Path) -> None:
 
     walk_civ = Civilian([idle_target], types=[1, 2], level=12, window=window, entity_data=entity_data)
     assert walk_civ.status == "walk"
-    assert walk_civ.head_hitbox.width == 11 * window.enlarge
-    assert walk_civ.body_hitbox.width == 8 * window.enlarge
+    assert walk_civ.head_hitbox.width == 11
+    assert walk_civ.body_hitbox.width == 8

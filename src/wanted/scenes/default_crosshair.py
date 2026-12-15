@@ -39,7 +39,7 @@ class DefaultCrosshairScene(Scene):
         wd, ht = ctx.window.rect.size
         self.surface = pygame.Surface((wd // self.enlarge, ht // self.enlarge))
         self.rect = pygame.Rect((0, 0), self.surface.get_size())
-        hitbox_scale = self.enlarge * ctx.window.enlarge
+        hitbox_scale = self.enlarge
 
         self.title = AnimatedTitle(
             IMAGES_DIR / "crosshair" / "crosshair_animation.png",
@@ -54,6 +54,7 @@ class DefaultCrosshairScene(Scene):
             shadow_offset=ch_data["Shadow_offset"],
             hitbox_scale=hitbox_scale,
             hover_palette=TOGGLE_PALETTES["on"]["hover"],
+            screen_to_logical=ctx.window.screen_to_logical,
         )
 
         toggle_set = pygame.image.load(
@@ -117,7 +118,7 @@ class DefaultCrosshairScene(Scene):
                 self.ctx.scenes.push("custom_crosshair")
                 return
 
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
             for name, btn in self.toggle_buttons.items():
                 if btn["hitbox"].collidepoint(mouse_pos):
                     self.ctx.audio.play_button_click()
@@ -129,7 +130,7 @@ class DefaultCrosshairScene(Scene):
 
         if event.type == pygame.MOUSEMOTION:
             self.redirect_buttons.handle_mousemotion(event)
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = self.ctx.window.screen_to_logical(pygame.mouse.get_pos())
             for btn in self.toggle_buttons.values():
                 btn["hovered"] = btn["hitbox"].collidepoint(mouse_pos)
 

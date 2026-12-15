@@ -51,7 +51,8 @@ class PauseScene(Scene):
             order=["play", "restart", "options", "menu"],
             positions=pause_data["Buttons_position"],
             shadow_offset=pause_data["InsideShadow_offset"],
-            hitbox_scale=self.enlarge * ctx.window.enlarge,
+            hitbox_scale=self.enlarge,
+            screen_to_logical=ctx.window.screen_to_logical,
         )
 
         self.score_text = "0"

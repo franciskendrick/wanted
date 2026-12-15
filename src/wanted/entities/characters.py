@@ -179,22 +179,21 @@ class Entity:
             self.head_offset = 0
             self.body_offset = 0
         else:
-            self.head_offset = self.offsets["left_turn"][0] * self.window.enlarge
-            self.body_offset = self.offsets["left_turn"][1] * self.window.enlarge
+            self.head_offset = self.offsets["left_turn"][0]
+            self.body_offset = self.offsets["left_turn"][1]
 
     def update_hitbox(self) -> None:
-        enlarge = self.window.enlarge
         self.head_hitbox = pygame.Rect(
-            self.headbox_data["x"] * enlarge + self.head_offset,
-            self.headbox_data["y"] * enlarge,
-            self.headbox_data["size"][0] * enlarge,
-            self.headbox_data["size"][0] * enlarge,
+            self.headbox_data["x"] + self.head_offset,
+            self.headbox_data["y"],
+            self.headbox_data["size"][0],
+            self.headbox_data["size"][0],
         )
         self.body_hitbox = pygame.Rect(
-            self.bodybox_data["x"] * enlarge + self.body_offset,
-            self.bodybox_data["y"] * enlarge,
-            self.bodybox_data["size"][0] * enlarge,
-            self.bodybox_data["size"][0] * enlarge,
+            self.bodybox_data["x"] + self.body_offset,
+            self.bodybox_data["y"],
+            self.bodybox_data["size"][0],
+            self.bodybox_data["size"][0],
         )
 
 

@@ -85,8 +85,9 @@ class MenuScene(Scene):
             order=["play", "options", "tutorial"],
             positions=menu_data["Buttons_position"],
             shadow_offset=menu_data["Shadow_offset"],
-            hitbox_scale=enlarge * ctx.window.enlarge,
+            hitbox_scale=enlarge,
             hover_palette=MENU_HOVER_PALETTE,
+            screen_to_logical=ctx.window.screen_to_logical,
         )
         spriteset = pygame.image.load(str(IMAGES_DIR / "sprites" / "sprites.png"))
         self.suspects = _slice_menu_suspects(

@@ -36,9 +36,9 @@ class Cursor:
 
     def update(self) -> None:
         self.mask.fill((0, 0, 0, 0))
-        x, y = pygame.mouse.get_pos()
-        self.rect.x = int(x / self.window.enlarge)
-        self.rect.y = int(y / self.window.enlarge)
+        lx, ly = self.window.screen_to_logical(pygame.mouse.get_pos())
+        self.rect.x = int(lx)
+        self.rect.y = int(ly)
 
 
 class Crosshair:
@@ -98,5 +98,5 @@ class Crosshair:
 
     def update(self) -> None:
         self.mask.fill((0, 0, 0, 0))
-        x, y = pygame.mouse.get_pos()
-        self.rect.center = (int(x / self.window.enlarge), int(y / self.window.enlarge))
+        lx, ly = self.window.screen_to_logical(pygame.mouse.get_pos())
+        self.rect.center = (int(lx), int(ly))
