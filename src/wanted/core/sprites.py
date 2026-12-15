@@ -171,7 +171,7 @@ def get_shadow(
     img: pygame.Surface,
     rect: pygame.Rect,
     shadow_offset: Sequence[int],
-    shadow_color: tuple[int, int, int] = (21, 29, 40),
+    shadow_color: tuple[int, int, int] = (87, 114, 119),
 ) -> tuple[pygame.Surface, pygame.Rect]:
     """Generate a solid-color drop shadow surface and offset rect for `img`."""
     handle_img = img.copy()

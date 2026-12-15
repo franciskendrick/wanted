@@ -107,6 +107,7 @@ class AnimatedTitle:
         shadow_offset: Sequence[int],
         scale: int = 2,
         frame_duration: int = 5,
+        shadow_color: tuple[int, int, int] = (87, 114, 119),
     ) -> None:
         animation_set = pygame.image.load(str(image_path))
         self.idx = 0
@@ -118,6 +119,7 @@ class AnimatedTitle:
         for img in clip_set_to_list(animation_set):
             img_rect = pygame.Rect(tuple(position), img.get_size())
             shadow_img, shadow_rect = get_shadow(img, img_rect, shadow_offset)
+            shadow_img, shadow_rect = get_shadow(img, img_rect, shadow_offset, shadow_color)
             wd, ht = img.get_size()
             size = (wd * scale, ht * scale)
             self.frames.append(

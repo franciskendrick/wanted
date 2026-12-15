@@ -27,6 +27,7 @@ def _slice_menu_suspects(
     spriteset: pygame.Surface,
     positions: list[list[int]],
     shadow_offset: list[int],
+    shadow_color: tuple[int, int, int] = (87, 114, 119),
 ) -> list[list[tuple[pygame.Surface, pygame.Rect, pygame.Surface, pygame.Rect]]]:
     sets: list[pygame.Surface] = []
     last_sep = 0
@@ -51,6 +52,7 @@ def _slice_menu_suspects(
         for img in imgs:
             img_rect = pygame.Rect(tuple(positions[idx]), img.get_size())
             shadow_img, shadow_rect = get_shadow(img, img_rect, shadow_offset)
+            shadow_img, shadow_rect = get_shadow(img, img_rect, shadow_offset, shadow_color)
             shadow_rect.height -= 1
             shadow_img = shadow_img.subsurface(
                 pygame.Rect(0, 0, shadow_rect.width, shadow_rect.height)
@@ -76,6 +78,7 @@ class MenuScene(Scene):
             menu_data["WantedTitle_position"],
             menu_data["Shadow_offset"],
             scale=3,
+            shadow_color=(87, 114, 119),
         )
         self.buttons = SpriteButtonGroup(
             image_path=IMAGES_DIR / "menu" / "buttons.png",
