@@ -1,6 +1,6 @@
 # Wanted
 
-A single-player arcade target-spotting game built with Pygame, inspired by PolyMars' GMTK Game Jam 2019 entry, *The Only Outlaw*.
+A single-player arcade target-spotting game built with Pygame, inspired by [PolyMars' GMTK Game Jam 2019 entry, *The Only Outlaw*](https://www.youtube.com/watch?v=iCGnL2bgA7c&t).
 
 ## Features
 
