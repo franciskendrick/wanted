@@ -9,6 +9,7 @@ import pygame
 from wanted.audio.sound import AudioManager
 from wanted.core.config import SettingsManager, load_game_data
 from wanted.core.scene import SceneManager
+from wanted.core.win32_hook import Win32TitlebarHook
 from wanted.core.window import Window
 from wanted.scenes.custom_crosshair import CustomCrosshairScene
 from wanted.scenes.default_crosshair import DefaultCrosshairScene
@@ -38,6 +39,15 @@ class AppContext:
 class App:
     """Initializes Pygame, constructs AppContext, and runs the main loop."""
 
+    STALL_PAUSE_THRESHOLD = 0.25
+    AUTO_PAUSE_EVENTS = frozenset(
+        {
+            pygame.WINDOWMOVED,
+            pygame.WINDOWFOCUSLOST,
+            pygame.WINDOWMINIMIZED,
+        }
+    )
+
     def __init__(self) -> None:
         pygame.init()
         settings = SettingsManager()
@@ -58,6 +68,9 @@ class App:
             scenes=SceneManager(),
         )
         self._register_scenes()
+        self._titlebar_hook = Win32TitlebarHook()
+        wm_info = pygame.display.get_wm_info()
+        self._titlebar_hook.install(wm_info.get("window"), self._pause_and_present_immediately)
 
     def _register_scenes(self) -> None:
         sm = self.ctx.scenes
@@ -69,6 +82,23 @@ class App:
         sm.register("default_crosshair", DefaultCrosshairScene(self.ctx))
         sm.register("custom_crosshair", CustomCrosshairScene(self.ctx))
         sm.switch("menu")
+
+    def _auto_pause_if_playing(self) -> None:
+        sm = self.ctx.scenes
+        if sm.current is sm._registry.get("game"):
+            self.ctx.audio.play_pause()
+            sm.push("pause")
+
+    def _pause_and_present_immediately(self) -> None:
+        """Pause and render PauseScene immediately before Windows enters a modal drag loop."""
+        sm = self.ctx.scenes
+        window = self.ctx.window
+        if sm.current is sm._registry.get("game"):
+            self.ctx.audio.play_pause()
+            sm.push("pause")
+            if sm.current is not None and window.display is not None:
+                sm.current.draw(window.display)
+                window.present()
 
     def run(self) -> None:
         """Run the main event/update/draw loop until quit."""
@@ -87,6 +117,10 @@ class App:
                     break
                 if event.type == pygame.VIDEORESIZE:
                     window.handle_resize(event.w, event.h)
+                    self._auto_pause_if_playing()
+                    continue
+                if event.type in self.AUTO_PAUSE_EVENTS:
+                    self._auto_pause_if_playing()
                     continue
                 scene.handle_event(event)
 
@@ -94,6 +128,9 @@ class App:
                 break
 
             dt = window.update_deltatime()
+            if window.raw_dt >= self.STALL_PAUSE_THRESHOLD:
+                self._auto_pause_if_playing()
+
             scene = sm.current
             if scene is not None:
                 scene.update(dt)
@@ -103,5 +140,6 @@ class App:
 
             clock.tick(window.framerate)
 
+        self._titlebar_hook.uninstall()
         self.ctx.settings.save()
         pygame.quit()

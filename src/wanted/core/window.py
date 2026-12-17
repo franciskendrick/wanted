@@ -35,6 +35,7 @@ class Window:
         self.framerate = 60
         self.last_time = time.perf_counter()
         self.dt = 1.0 / self.framerate
+        self.raw_dt = self.dt
         self.color = self.COLORS["light"]
         self.update_color()
 
@@ -123,9 +124,10 @@ class Window:
         self.color = self.COLORS[theme]
 
     def update_deltatime(self) -> float:
-        """Return clamped elapsed frame time in seconds."""
+        """Return clamped elapsed frame time in seconds and record raw_dt."""
         now = time.perf_counter()
-        self.dt = min(max(0.0, now - self.last_time), self.MAX_DT)
+        self.raw_dt = max(0.0, now - self.last_time)
+        self.dt = min(self.raw_dt, self.MAX_DT)
         self.last_time = now
         return self.dt
 
