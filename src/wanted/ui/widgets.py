@@ -113,14 +113,14 @@ class AnimatedTitle:
     ) -> None:
         animation_set = pygame.image.load(str(image_path))
         self.idx = 0
-        self.frame_duration = frame_duration
+        self._anim_timer = 0.0
+        self.frame_interval = frame_duration / 30.0
         self.frames: list[
             tuple[pygame.Surface, pygame.Rect, pygame.Surface, pygame.Rect]
         ] = []
 
         for img in clip_set_to_list(animation_set):
             img_rect = pygame.Rect(tuple(position), img.get_size())
-            shadow_img, shadow_rect = get_shadow(img, img_rect, shadow_offset)
             shadow_img, shadow_rect = get_shadow(img, img_rect, shadow_offset, shadow_color)
             wd, ht = img.get_size()
             size = (wd * scale, ht * scale)
@@ -133,17 +133,21 @@ class AnimatedTitle:
                 )
             )
 
-    def draw(self, display: pygame.Surface, animate: bool) -> None:
-        """Draw the title, advancing frames only when `animate` is True."""
-        if animate:
-            if self.idx >= len(self.frames) * self.frame_duration:
-                self.idx = 0
-            frame_index = self.idx // self.frame_duration
-            self.idx += 1
-        else:
+    def update(self, dt: float, animate: bool) -> None:
+        """Advance animation timer using `dt` (seconds)."""
+        if not animate:
             self.idx = 0
-            frame_index = 0
+            self._anim_timer = 0.0
+            return
+        self._anim_timer += dt
+        if self._anim_timer >= self.frame_interval:
+            steps = int(self._anim_timer // self.frame_interval)
+            self._anim_timer -= steps * self.frame_interval
+            self.idx = (self.idx + steps) % len(self.frames)
 
+    def draw(self, display: pygame.Surface, animate: bool) -> None:
+        """Draw the current title frame onto `display`."""
+        frame_index = self.idx if animate else 0
         img, img_rect, shadow_img, shadow_rect = self.frames[frame_index]
         display.blit(shadow_img, shadow_rect)
         display.blit(img, img_rect)

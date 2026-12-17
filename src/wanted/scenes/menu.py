@@ -96,6 +96,7 @@ class MenuScene(Scene):
             menu_data["Shadow_offset"],
         )
         self.suspect_idx = 0
+        self.suspect_timer = 0.0
 
     def on_enter(self, **kwargs: Any) -> None:
         for btn in self.buttons.buttons.values():
@@ -119,6 +120,18 @@ class MenuScene(Scene):
 
     def update(self, dt: float) -> None:
         self.ctx.cursor.update()
+        animate = self.ctx.settings.toggles["animation"]
+        self.title.update(dt, animate)
+        if not animate:
+            self.suspect_idx = 0
+            self.suspect_timer = 0.0
+            return
+        frame_interval = 5 / self.ctx.window.BASELINE_FPS
+        self.suspect_timer += dt
+        if self.suspect_timer >= frame_interval:
+            steps = int(self.suspect_timer // frame_interval)
+            self.suspect_timer -= steps * frame_interval
+            self.suspect_idx = (self.suspect_idx + steps) % len(self.suspects[0])
 
     def draw(self, display: pygame.Surface) -> None:
         self.surface.fill(self.ctx.window.color)
@@ -133,16 +146,7 @@ class MenuScene(Scene):
         self.ctx.cursor.draw("not_game", display)
 
     def _draw_suspects(self, animate: bool) -> None:
-        frame_count = len(self.suspects[0])
-        if animate:
-            if self.suspect_idx >= frame_count * 5:
-                self.suspect_idx = 0
-            frame_i = self.suspect_idx // 5
-            self.suspect_idx += 1
-        else:
-            self.suspect_idx = 0
-            frame_i = 0
-
+        frame_i = self.suspect_idx if animate else 0
         for suspect in self.suspects:
             img, img_rect, shadow_img, shadow_rect = suspect[frame_i]
             self.surface.blit(shadow_img, shadow_rect)

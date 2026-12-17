@@ -136,6 +136,7 @@ class DefaultCrosshairScene(Scene):
 
     def update(self, dt: float) -> None:
         self.ctx.cursor.update()
+        self.title.update(dt, self.ctx.settings.toggles["animation"])
 
     def draw(self, display: pygame.Surface) -> None:
         self.surface.fill(self.ctx.window.color)

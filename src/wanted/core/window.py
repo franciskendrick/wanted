@@ -13,6 +13,8 @@ class Window:
     """Manages logical resolution (640x360), 16:9 viewport scaling, and frame timing."""
 
     MIN_SIZE = (640, 360)
+    BASELINE_FPS = 30.0
+    MAX_DT = 0.05
     COLORS = {
         "light": (235, 237, 233),
         "dark": (32, 46, 55),
@@ -30,9 +32,9 @@ class Window:
         )
         self.sidebar_rect = pygame.Rect(0, 0, self.sidebar_wd, self.rect.height)
 
-        self.framerate = 30
-        self.last_time = time.time()
-        self.dt = 1.0
+        self.framerate = 60
+        self.last_time = time.perf_counter()
+        self.dt = 1.0 / self.framerate
         self.color = self.COLORS["light"]
         self.update_color()
 
@@ -70,6 +72,7 @@ class Window:
         self.viewport_rect = self.compute_viewport(self.win_size)
         self.display = pygame.Surface(self.rect.size)
         pygame.display.set_caption("Wanted")
+        self.last_time = time.perf_counter()
         return self.win_size, self.win, self.display
 
     def handle_resize(self, width: int, height: int) -> None:
@@ -81,6 +84,7 @@ class Window:
             self.win = pygame.display.set_mode(self.win_size, pygame.RESIZABLE)
         self.viewport_rect = self.compute_viewport(self.win_size)
         self.settings.set_window_dimensions(clamped_w, clamped_h)
+        self.last_time = time.perf_counter()
 
     def set_window_size(self, width: int, height: int) -> None:
         """Explicitly resize the window (e.g., from Options preset buttons)."""
@@ -90,6 +94,7 @@ class Window:
         self.win = pygame.display.set_mode(self.win_size, pygame.RESIZABLE)
         self.viewport_rect = self.compute_viewport(self.win_size)
         self.settings.set_window_dimensions(clamped_w, clamped_h)
+        self.last_time = time.perf_counter()
 
     def screen_to_logical(self, pos: tuple[float, float]) -> tuple[float, float]:
         """Convert window pixel coordinates to 640x360 logical coordinates."""
@@ -118,9 +123,9 @@ class Window:
         self.color = self.COLORS[theme]
 
     def update_deltatime(self) -> float:
-        """Update normalized delta time (scaled to 30 FPS baseline)."""
-        now = time.time()
-        self.dt = (now - self.last_time) * self.framerate
+        """Return clamped elapsed frame time in seconds."""
+        now = time.perf_counter()
+        self.dt = min(max(0.0, now - self.last_time), self.MAX_DT)
         self.last_time = now
         return self.dt
 

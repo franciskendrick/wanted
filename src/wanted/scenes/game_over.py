@@ -59,6 +59,7 @@ class GameOverScene(Scene):
         self.drop_frames = clip_set_to_list(drop_set)
         self.drop_pos = [ctx.window.game_rect.x // self.enlarge, 0]
         self.drop_idx = 0
+        self.drop_timer = 0.0
         self.animating = False
 
         self.score_text = "0"
@@ -95,6 +96,7 @@ class GameOverScene(Scene):
         self.end_time_parts = parts
 
         self.drop_idx = 0
+        self.drop_timer = 0.0
         self.animating = bool(self.ctx.settings.toggles["animation"])
         for btn in self.buttons.buttons.values():
             btn.is_hovered = False
@@ -115,6 +117,18 @@ class GameOverScene(Scene):
 
     def update(self, dt: float) -> None:
         self.ctx.cursor.update()
+        animate = self.ctx.settings.toggles["animation"]
+        self.title.update(dt, animate)
+        if self.animating and animate:
+            frame_interval = 3 / self.ctx.window.BASELINE_FPS
+            self.drop_timer += dt
+            while self.drop_timer >= frame_interval and self.animating:
+                self.drop_timer -= frame_interval
+                if self.drop_idx + 1 >= len(self.drop_frames):
+                    self.drop_idx = len(self.drop_frames) - 1
+                    self.animating = False
+                else:
+                    self.drop_idx += 1
 
     def draw(self, display: pygame.Surface) -> None:
         game_scene = self.ctx.scenes._registry["game"]
@@ -156,11 +170,7 @@ class GameOverScene(Scene):
         self.ctx.cursor.draw("not_game", display)
 
     def _draw_drop_animation(self) -> None:
-        if self.drop_idx >= len(self.drop_frames) * 3:
-            self.drop_idx = (len(self.drop_frames) - 1) * 3
-            self.animating = False
-
-        frame_i = self.drop_idx // 3
+        frame_i = self.drop_idx
         self.surface.blit(self.drop_frames[frame_i], self.drop_pos)
 
         motion_cfg = self.ctx.game_data["GameOver"]["StatsFont_position_OnMotion"][frame_i]
@@ -181,6 +191,3 @@ class GameOverScene(Scene):
                         self.ctx.font.render_font(
                             self.surface, token, (trect.x, y), color=color, enlarge=1
                         )
-
-        if self.animating and self.ctx.settings.toggles["animation"]:
-            self.drop_idx += 1

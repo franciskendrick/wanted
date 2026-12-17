@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import random
-import time
 from typing import TYPE_CHECKING, Any
 
 import pygame
@@ -112,7 +111,7 @@ class GameScene(Scene):
         self.level = 0
         self.end_time = 0
         self.time_left = 10
-        self.time_of_start = time.time()
+        self.timer_accum = 0.0
         self.lost = False
         self.civilian_population = 1
         self.types = list(range(8))
@@ -120,7 +119,7 @@ class GameScene(Scene):
         self.alpha = 0
         self.sniper_light_radius = 75.0
         self.shaking = False
-        self.shake_loop = 0
+        self.shake_timer = 0.0
         self.mask = pygame.Surface(ctx.window.game_rect.size, pygame.SRCALPHA)
         self.mixed = pygame.Surface(ctx.window.game_rect.size, pygame.SRCALPHA)
 
@@ -134,24 +133,21 @@ class GameScene(Scene):
         self.level = 0
         self.end_time = 0
         self.time_left = 10
-        self.time_of_start = time.time()
+        self.timer_accum = 0.0
         self.lost = False
         self.civilian_population = 1
         self.time_modifications = []
         self.alpha = 0
         self.sniper_light_radius = 75.0
         self.shaking = False
-        self.shake_loop = 0
+        self.shake_timer = 0.0
         self.spawn_entities()
 
     def on_enter(self, **kwargs: Any) -> None:
         if kwargs.get("reset", False) or self.target is None:
             self.reset_game()
-        else:
-            self.time_of_start = time.time()
 
     def on_resume(self) -> None:
-        self.time_of_start = time.time()
         self.sidebar.pause_button.is_hovered = False
 
     def spawn_entities(self) -> None:
@@ -208,7 +204,7 @@ class GameScene(Scene):
 
         self.ctx.audio.play_gunshot()
         self.shaking = True
-        self.shake_loop += 1
+        self.shake_timer = 2 / self.ctx.window.BASELINE_FPS
 
         mouse_center = (
             self.ctx.crosshair.rect.centerx - self.ctx.window.game_rect.x,
@@ -237,40 +233,45 @@ class GameScene(Scene):
 
         time_pos = [mouse_center[0] - 9, mouse_center[1] - 6]
         color = "light_green" if int(time_mod) > 0 else "red"
-        self.time_modifications.append([time_mod, time_pos, color, 255, 0])
+        self.time_modifications.append([time_mod, time_pos, color, 255.0, 0.0])
 
         self.time_left = max(0, self.time_left + int(time_mod))
-        self.time_of_start = time.time()
+        self.timer_accum = 0.0
         return is_hit
 
     def update(self, dt: float) -> None:
         for civilian in self.civilians:
-            civilian.update()
+            civilian.update(dt)
         if self.target is not None:
-            self.target.update()
+            self.target.update(dt)
         self.ctx.cursor.update()
         self.ctx.crosshair.update()
 
         self.mask.fill((0, 0, 0, self.alpha))
         if self.shaking:
-            if 0 < self.shake_loop < 2:
-                self.shake_loop += 1
-            else:
+            self.shake_timer -= dt
+            if self.shake_timer <= 0.0:
                 self.shaking = False
-                self.shake_loop = 0
+                self.shake_timer = 0.0
+
+        for mod in self.time_modifications:
+            if mod[4] >= 0.5:
+                mod[3] -= 390.0 * dt
+            else:
+                mod[4] += dt
+        self.time_modifications = [tm for tm in self.time_modifications if tm[3] > 0]
 
         if self.time_left > 0:
-            if (time.time() - self.time_of_start) * 1000 > 1000:
+            self.timer_accum += dt
+            while self.timer_accum >= 1.0 and self.time_left > 0:
+                self.timer_accum -= 1.0
                 self.time_left -= 1
                 self.end_time += 1
-                self.time_of_start = time.time()
         else:
             self.lost = True
             self.ctx.audio.play_gameover()
             self.ctx.scenes.switch("game_over")
             return
-
-        self.time_modifications = [tm for tm in self.time_modifications if tm[3] > 0]
 
     def draw(self, display: pygame.Surface) -> None:
         self.draw_world_only(display)
@@ -302,12 +303,8 @@ class GameScene(Scene):
         self.display.blit(self.mask, (0, 0))
 
         for mod in self.time_modifications:
-            text, pos, color, alpha, loop_count = mod
-            self.ctx.font.render_font(self.display, text, pos, color, alpha)
-            if loop_count >= 15:
-                mod[3] -= 13
-            else:
-                mod[4] += 1
+            text, pos, color, alpha, _ = mod
+            self.ctx.font.render_font(self.display, text, pos, color, int(max(0, alpha)))
 
         display.blit(self.display, self.ctx.window.game_rect)
         self.sidebar.draw(display, self.level, self.time_left)

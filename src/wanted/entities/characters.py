@@ -53,15 +53,20 @@ class Entity:
         self.window = window
         self.entity_data = entity_data
         self.idx = 0
+        self.anim_timer = 0.0
         self.status = "idle" if 0 <= level < 10 else "walk"
         self.vels: Sequence[float] = (0, 0)
         self.direction = "right"
         self.head_offset = 0
         self.body_offset = 0
         self.rect = pygame.Rect(0, 0, 1, 1)
+        self.pos_x = 0.0
+        self.pos_y = 0.0
 
         self._init_images()
         self._init_rect(entities)
+        self.pos_x = float(self.rect.x)
+        self.pos_y = float(self.rect.y)
         self._init_offset()
         self._init_direction_velocity(level)
         self._init_hitbox()
@@ -121,49 +126,56 @@ class Entity:
         self.update_hitbox()
 
     def draw(self, display: pygame.Surface) -> None:
-        """Draw animated or static frame onto `display`."""
+        """Draw current animation frame onto `display`."""
         imgs = self.images[self.status]
-        if self.window.settings.toggles["animation"]:
-            if self.idx >= len(imgs) * self.animation_speed:
-                self.idx = 0
-            img = imgs[self.idx // self.animation_speed]
-            self.idx += 1
-        else:
-            self.idx = 0
-            img = imgs[0]
-
+        img = imgs[self.idx % len(imgs)]
         if self.direction == "left":
             img = pygame.transform.flip(img, True, False)
-
         display.blit(img, self.rect)
 
-    def update(self) -> None:
-        """Advance movement and sync hitboxes."""
+    def update(self, dt: float) -> None:
+        """Advance movement, animation frame, and hitboxes using `dt` (seconds)."""
         if self.status == "walk":
-            self._movement()
+            self._movement(dt)
             self.walk_facing()
+        self._advance_animation(dt)
         self._init_hitbox()
 
-    def _movement(self) -> None:
+    def _advance_animation(self, dt: float) -> None:
+        if not self.window.settings.toggles["animation"]:
+            self.idx = 0
+            self.anim_timer = 0.0
+            return
+        frame_interval = self.animation_speed / self.window.BASELINE_FPS
+        self.anim_timer += dt
+        if self.anim_timer >= frame_interval:
+            steps = int(self.anim_timer // frame_interval)
+            self.anim_timer -= steps * frame_interval
+            self.idx = (self.idx + steps) % len(self.images[self.status])
+
+    def _movement(self, dt: float) -> None:
         x_vel, y_vel = self.vels
-        self.rect.x += int(x_vel * self.window.dt)
-        self.rect.y += int(y_vel * self.window.dt)
+        scale = self.window.BASELINE_FPS * dt
+        self.pos_x += x_vel * scale
+        self.pos_y += y_vel * scale
 
         max_right = self.window.game_rect.right - self.window.game_rect.x
-        if self.rect.left <= 0:
-            self.rect.left = 0
+        if self.pos_x <= 0.0:
+            self.pos_x = 0.0
             x_vel = -x_vel
-        elif self.rect.right >= max_right:
-            self.rect.right = max_right
+        elif self.pos_x + self.rect.width >= max_right:
+            self.pos_x = float(max_right - self.rect.width)
             x_vel = -x_vel
 
-        if self.rect.top <= self.window.game_rect.top:
-            self.rect.top = self.window.game_rect.top
+        if self.pos_y <= self.window.game_rect.top:
+            self.pos_y = float(self.window.game_rect.top)
             y_vel = -y_vel
-        elif self.rect.bottom >= self.window.game_rect.bottom:
-            self.rect.bottom = self.window.game_rect.bottom
+        elif self.pos_y + self.rect.height >= self.window.game_rect.bottom:
+            self.pos_y = float(self.window.game_rect.bottom - self.rect.height)
             y_vel = -y_vel
 
+        self.rect.x = round(self.pos_x)
+        self.rect.y = round(self.pos_y)
         self.vels = (x_vel, y_vel)
 
     def idle_facing(self) -> None:
